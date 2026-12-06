@@ -1,0 +1,384 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 6, 12, 0.78);
+  backdrop-filter: blur(6px);
+  animation: overlay-in 0.2s ease;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(1260px, 96vw);
+  height: min(820px, 92vh);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(14, 29, 48, 0.96), rgba(6, 14, 26, 0.98)),
+    var(--bg-panel-solid);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(53, 224, 255, 0.06);
+  animation: modal-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 0 0 auto;
+  padding: 15px 20px;
+  border-bottom: 1px solid rgba(86, 160, 255, 0.12);
+}
+
+.modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 1.2px;
+}
+
+.modal-subtitle {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2px;
+}
+
+.modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  transition: 0.18s ease;
+}
+
+.modal-close:hover {
+  border-color: rgba(255, 93, 115, 0.34);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 20px 18px;
+  overflow: hidden;
+}
+
+.modal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 1px solid rgba(86, 160, 255, 0.11);
+  border-radius: 10px;
+  background: rgba(8, 18, 32, 0.55);
+}
+
+.modal-filter-label {
+  color: var(--text-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+}
+
+.modal-select,
+.modal-input {
+  padding: 6px 9px;
+  border: 1px solid rgba(86, 160, 255, 0.18);
+  border-radius: 7px;
+  outline: none;
+  background: rgba(5, 13, 24, 0.7);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.modal-select:focus,
+.modal-input:focus {
+  border-color: var(--border-glow);
+}
+
+.modal-input {
+  width: 68px;
+}
+
+.modal-filter-chip {
+  padding: 5px 9px;
+  border: 1px solid rgba(86, 160, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(8, 18, 32, 0.5);
+  color: var(--text-muted);
+  font-size: 10px;
+  transition: 0.15s ease;
+}
+
+.modal-filter-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.modal-filter-chip.active {
+  border-color: rgba(53, 224, 255, 0.42);
+  background: rgba(53, 224, 255, 0.12);
+  color: var(--accent);
+}
+
+.modal-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(53, 224, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(53, 224, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.modal-filter-tag button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.modal-filter-tag button:hover {
+  color: var(--danger);
+}
+
+.modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.modal-tab {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  transition: 0.18s ease;
+}
+
+.modal-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.modal-tab.active {
+  border-color: rgba(53, 224, 255, 0.3);
+  background: rgba(53, 224, 255, 0.12);
+  color: var(--accent);
+}
+
+.modal-chart-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(86, 160, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(5, 12, 22, 0.55);
+}
+
+.modal-chart {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.modal-chart-meta {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(86, 160, 255, 0.08);
+  color: var(--text-muted);
+  font-size: 9.5px;
+}
+
+/* 热力图布局 */
+.heatmap-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.heatmap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 4px 2px 9px;
+}
+
+.heatmap-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.heatmap-control span {
+  color: var(--text-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+}
+
+.axis-order-editors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+}
+
+.axis-editor {
+  padding: 9px 10px;
+  border: 1px solid rgba(86, 160, 255, 0.11);
+  border-radius: 9px;
+  background: rgba(7, 16, 29, 0.55);
+}
+
+.axis-editor-title {
+  margin-bottom: 7px;
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+
+.axis-label-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.axis-label {
+  padding: 4px 8px;
+  border: 1px solid rgba(86, 160, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(53, 224, 255, 0.06);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  cursor: grab;
+  user-select: none;
+  transition: 0.15s ease;
+}
+
+.axis-label:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.axis-label.dragging {
+  opacity: 0.4;
+}
+
+.axis-label.drag-over {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.heatmap-stage {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid rgba(86, 160, 255, 0.1);
+  border-radius: 11px;
+  background: radial-gradient(circle at 50% 40%, rgba(16, 44, 78, 0.34), rgba(3, 8, 16, 0.9));
+  cursor: grab;
+}
+
+.heatmap-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.heatmap-container {
+  position: absolute;
+  inset: 0;
+}
+
+.heatmap-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.heatmap-caption {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 5px 9px;
+  border: 1px solid rgba(86, 160, 255, 0.12);
+  border-radius: 7px;
+  background: rgba(4, 10, 20, 0.65);
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.heatmap-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 360px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 980px) {
+  .modal-card {
+    width: 98vw;
+    height: 94vh;
+  }
+
+  .axis-order-editors {
+    grid-template-columns: 1fr;
+  }
+}

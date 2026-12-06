@@ -1,0 +1,47 @@
+:root {
+  color-scheme: dark;
+
+  --bg-deep: #04070f;
+  --bg-mid: #07111f;
+  --bg-panel: rgba(9, 19, 33, 0.84);
+  --bg-panel-solid: #0a1422;
+  --bg-elevated: rgba(15, 31, 51, 0.94);
+  --bg-hover: rgba(53, 224, 255, 0.08);
+
+  --border-color: rgba(86, 160, 255, 0.14);
+  --border-strong: rgba(86, 200, 255, 0.34);
+  --border-glow: rgba(53, 224, 255, 0.48);
+
+  --text-primary: #eaf4ff;
+  --text-secondary: #8ca3bd;
+  --text-muted: #526a84;
+
+  --accent: #35e0ff;
+  --accent-soft: rgba(53, 224, 255, 0.15);
+  --accent-dim: rgba(53, 224, 255, 0.55);
+  --mint: #4dffb8;
+  --mint-soft: rgba(77, 255, 184, 0.14);
+  --amber: #ffc857;
+  --amber-soft: rgba(255, 200, 87, 0.14);
+  --danger: #ff5d73;
+  --danger-soft: rgba(255, 93, 115, 0.14);
+  --purple: #9d8cff;
+  --pink: #ff7bd5;
+
+  --latency-fast: #4dffb8;
+  --latency-medium: #ffc857;
+  --latency-slow: #ff5d73;
+  --latency-unknown: #7b8ba3;
+
+  --chart-grid: rgba(120, 170, 220, 0.1);
+  --chart-axis: rgba(140, 163, 189, 0.72);
+
+  --shadow-panel: 0 18px 48px rgba(0, 0, 0, 0.38);
+  --shadow-glow: 0 0 26px rgba(53, 224, 255, 0.18);
+
+  --font-ui: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-mono: 'Cascadia Code', 'SF Mono', Consolas, Monaco, monospace;
+
+  --radius-panel: 15px;
+  --radius-small: 9px;
+}

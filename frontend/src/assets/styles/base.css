@@ -1,0 +1,181 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--bg-deep);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(8, 18, 32, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(86, 160, 255, 0.26);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(53, 224, 255, 0.42);
+}
+
+#app {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 8%, rgba(26, 91, 148, 0.24), transparent 38%),
+    radial-gradient(circle at 82% 92%, rgba(48, 40, 120, 0.22), transparent 42%),
+    radial-gradient(circle at 50% 50%, rgba(7, 19, 35, 0.2), transparent 70%),
+    linear-gradient(160deg, #04070f 0%, #06101d 48%, #04070f 100%);
+}
+
+.app-background::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image:
+    linear-gradient(rgba(86, 160, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(86, 160, 255, 0.05) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 30%, transparent 78%);
+  animation: grid-drift 32s linear infinite;
+}
+
+.app-background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 55%, rgba(2, 5, 10, 0.65) 100%);
+  pointer-events: none;
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.28;
+  animation: aurora-float 22s ease-in-out infinite alternate;
+}
+
+.aurora-blob.one {
+  top: -12%;
+  left: 22%;
+  width: 46vw;
+  height: 36vw;
+  background: rgba(53, 224, 255, 0.22);
+}
+
+.aurora-blob.two {
+  right: -10%;
+  bottom: -18%;
+  width: 42vw;
+  height: 38vw;
+  background: rgba(111, 92, 255, 0.22);
+  animation-delay: -8s;
+}
+
+.aurora-blob.three {
+  left: -12%;
+  bottom: 8%;
+  width: 34vw;
+  height: 30vw;
+  background: rgba(77, 255, 184, 0.12);
+  animation-delay: -15s;
+}
+
+@keyframes grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(54px, 54px, 0);
+  }
+}
+
+@keyframes aurora-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-3%, -2%, 0) scale(0.96);
+  }
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+.text-mint {
+  color: var(--mint);
+}
+
+.text-amber {
+  color: var(--amber);
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.glass-panel {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-panel);
+  background:
+    linear-gradient(180deg, rgba(14, 29, 48, 0.72), rgba(7, 16, 29, 0.9)),
+    var(--bg-panel);
+  box-shadow: var(--shadow-panel);
+}

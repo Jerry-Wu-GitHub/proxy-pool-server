@@ -37,10 +37,11 @@ import { formatDuration } from '@/utils/format'
 const MAX_BAR_HEIGHT = 0.18 + 4.4
 
 function heatColorStyle(ratio) {
+  const curved = Math.pow(Math.min(1, Math.max(0, ratio)), 0.38)
   return {
-    hue: 0.5 + ratio * 0.16,
-    saturation: 0.72 + ratio * 0.22,
-    lightness: 0.62 - ratio * 0.48,
+    hue: 0.5 + curved * 0.16,
+    saturation: 0.72 + curved * 0.22,
+    lightness: 0.62 - curved * 0.48,
   }
 }
 
@@ -126,11 +127,11 @@ function initScene() {
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(44, 1, 0.1, 200)
 
-  scene.add(new THREE.AmbientLight(0x7fa6c8, 1.2))
-  const keyLight = new THREE.DirectionalLight(0xd9f2ff, 2.1)
+  scene.add(new THREE.AmbientLight(0xaacbe8, 0.5))
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.75)
   keyLight.position.set(6, 10, 7)
   scene.add(keyLight)
-  const rimLight = new THREE.DirectionalLight(0x4d7dff, 0.9)
+  const rimLight = new THREE.DirectionalLight(0x6f9bff, 0.28)
   rimLight.position.set(-7, 4, -6)
   scene.add(rimLight)
 
@@ -276,7 +277,6 @@ function buildBars() {
   gridHelper.position.y = 0
   scene.add(gridHelper)
 
-  const emissiveColor = new THREE.Color().setHSL(0.56, 0.75, 0.22)
   data.cells.forEach(cell => {
     const normalized = maxValue > 0 ? Math.max(0, cell.value / maxValue) : 0
     const height = 0.18 + normalized * 4.4
@@ -299,13 +299,8 @@ function buildBars() {
       new THREE.BufferAttribute(colorArray, 3),
     )
 
-    const material = new THREE.MeshPhongMaterial({
+    const material = new THREE.MeshLambertMaterial({
       vertexColors: true,
-      emissive: emissiveColor.clone(),
-      shininess: 50,
-      specular: 0x98e8ff,
-      transparent: true,
-      opacity: 0.92,
     })
     const box = new THREE.Mesh(geometry, material)
     box.position.set(

@@ -5,6 +5,7 @@
  */
 
 import { anonymityLabel, flagEmoji, formatLatency, formatNumber, formatPercent, protocolLabel } from './format'
+import { latencyColor } from './latencyColor'
 
 const PALETTE = [
   '#35e0ff',
@@ -17,7 +18,8 @@ const PALETTE = [
   '#b6ff7a',
 ]
 
-const LATENCY_COLORS = ['#4dffb8', '#6dffcf', '#a9f58d', '#ffc857', '#ffad66', '#ff8a5c', '#ff5d73', '#ff4d8d']
+const LATENCY_BUCKET_MIDPOINTS = [50, 150, 250, 400, 650, 1000, 1600, 2500]
+const LATENCY_COLORS = LATENCY_BUCKET_MIDPOINTS.map(value => latencyColor(value))
 
 const AXIS_TEXT = '#8ca3bd'
 const MUTED_TEXT = '#526a84'

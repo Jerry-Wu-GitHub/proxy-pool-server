@@ -207,28 +207,23 @@ function buildBars() {
   gridHelper.position.y = 0
   scene.add(gridHelper)
 
+  const maxBarHeight = 0.18 + 4.4
+  const emissiveColor = new THREE.Color().setHSL(0.57, 0.72, 0.2)
   data.cells.forEach(cell => {
     const normalized = maxValue > 0 ? Math.max(0, cell.value / maxValue) : 0
     const height = 0.18 + normalized * 4.4
-    const baseColor = new THREE.Color().setHSL(
-      0.55 + normalized * 0.12,
-      0.72 + normalized * 0.2,
-      0.62 - normalized * 0.32,
-    )
 
     const geometry = new THREE.BoxGeometry(0.86, height, 0.86)
     const positions = geometry.getAttribute('position')
     const colorArray = new Float32Array(positions.count * 3)
+    const vertexColor = new THREE.Color()
     for (let index = 0; index < positions.count; index += 1) {
-      const ratio = THREE.MathUtils.clamp(
-        (positions.getY(index) + height / 2) / height,
-        0,
-        1,
-      )
-      const shade = 0.58 + (1 - ratio) * 0.42
-      colorArray[index * 3] = baseColor.r * shade
-      colorArray[index * 3 + 1] = baseColor.g * shade
-      colorArray[index * 3 + 2] = baseColor.b * shade
+      const worldY = positions.getY(index) + height / 2
+      const ratio = THREE.MathUtils.clamp(worldY / maxBarHeight, 0, 1)
+      vertexColor.setHSL(0.57, 0.72, 0.68 - ratio * 0.46)
+      colorArray[index * 3] = vertexColor.r
+      colorArray[index * 3 + 1] = vertexColor.g
+      colorArray[index * 3 + 2] = vertexColor.b
     }
     geometry.setAttribute(
       'color',
@@ -237,7 +232,7 @@ function buildBars() {
 
     const material = new THREE.MeshPhongMaterial({
       vertexColors: true,
-      emissive: baseColor.clone().multiplyScalar(0.24),
+      emissive: emissiveColor.clone(),
       shininess: 50,
       specular: 0x98e8ff,
       transparent: true,

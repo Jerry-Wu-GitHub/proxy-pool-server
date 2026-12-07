@@ -89,7 +89,7 @@ const props = defineProps({
   filters: { type: Object, required: true },
 })
 
-const COMPOSE_MIN = 92
+const COMPOSE_MIN = 112
 const MESSAGE_MIN = 72
 const RESIZER_SIZE = 12
 

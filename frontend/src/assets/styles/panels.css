@@ -72,6 +72,7 @@
 .stats-panel {
   flex: 1;
   min-height: 0;
+  container-type: inline-size;
 }
 
 .kpi-grid {
@@ -170,7 +171,22 @@
   align-items: center;
   gap: 5px;
   flex: 0 0 auto;
+  min-width: 0;
   padding: 3px 0 7px;
+}
+
+.chart-tab-list {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chart-tab-list::-webkit-scrollbar {
+  display: none;
 }
 
 .chart-tab {
@@ -198,14 +214,11 @@
   box-shadow: inset 0 0 12px rgba(53, 224, 255, 0.06);
 }
 
-.chart-tab-spacer {
-  flex: 1;
-}
-
 .expand-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 26px;
   height: 26px;
   border: 1px solid transparent;
@@ -246,6 +259,13 @@
   background: linear-gradient(100deg, rgba(30, 54, 82, 0.5) 20%, rgba(53, 224, 255, 0.08) 40%, rgba(30, 54, 82, 0.5) 60%);
   background-size: 220% 100%;
   animation: skeleton-wave 1.4s infinite;
+}
+
+@container (max-width: 260px) {
+  .kpi-grid > .kpi-card:nth-child(n + 4),
+  .kpi-grid > .kpi-skeleton:nth-child(n + 4) {
+    display: none;
+  }
 }
 
 @keyframes skeleton-wave {

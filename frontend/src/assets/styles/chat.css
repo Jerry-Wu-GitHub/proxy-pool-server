@@ -215,7 +215,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
   overflow: hidden;
   align-content: flex-start;
@@ -241,7 +241,8 @@
 .composer-card {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 88px;
   margin: 0 12px 8px;
   overflow: hidden;
   border: 1px solid rgba(86, 160, 255, 0.16);
@@ -257,9 +258,9 @@
 
 .composer-textarea {
   display: block;
+  flex: 1 1 auto;
   width: 100%;
   min-height: 38px;
-  max-height: 132px;
   padding: 9px 12px 2px;
   resize: none;
   border: none;

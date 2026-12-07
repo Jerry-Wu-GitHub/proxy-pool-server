@@ -12,17 +12,18 @@
 
     <div class="chart-block">
       <div class="chart-tabs">
-        <button
-          v-for="tab in chartTabs"
-          :key="tab.value"
-          class="chart-tab"
-          :class="{ active: activeTab === tab.value }"
-          type="button"
-          @click="activeTab = tab.value"
-        >
-          {{ tab.label }}
-        </button>
-        <span class="chart-tab-spacer"></span>
+        <div class="chart-tab-list">
+          <button
+            v-for="tab in chartTabs"
+            :key="tab.value"
+            class="chart-tab"
+            :class="{ active: activeTab === tab.value }"
+            type="button"
+            @click="activeTab = tab.value"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
         <button
           class="expand-button"
           type="button"

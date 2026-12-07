@@ -2,19 +2,20 @@
  * 响应延迟连续配色。
  *
  * 与左侧「响应时间分布」的同色系保持一致：0 ms 为绿色，
- * 随延迟升高连续过渡到黄色、橙色，达到 1000 ms 及以上转为红色。
+ * 随延迟升高连续过渡到黄色、橙色，达到 2000 ms 及以上才转为红色。
  */
 
 const STOPS = [
   { value: 0, color: [77, 255, 184] },
-  { value: 150, color: [109, 255, 207] },
-  { value: 300, color: [169, 245, 141] },
-  { value: 500, color: [255, 200, 87] },
-  { value: 750, color: [255, 173, 102] },
-  { value: 1000, color: [255, 93, 115] },
+  { value: 250, color: [109, 255, 207] },
+  { value: 500, color: [169, 245, 141] },
+  { value: 800, color: [255, 200, 87] },
+  { value: 1200, color: [255, 173, 102] },
+  { value: 1600, color: [255, 138, 92] },
+  { value: 2000, color: [255, 93, 115] },
 ]
 
-const RED_THRESHOLD = 1000
+const RED_THRESHOLD = 2000
 
 function toHex(rgb) {
   return `#${rgb.map(channel => channel.toString(16).padStart(2, '0')).join('')}`

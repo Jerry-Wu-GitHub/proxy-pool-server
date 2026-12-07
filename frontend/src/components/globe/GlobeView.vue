@@ -14,10 +14,10 @@
         <div class="globe-legend">
           <div class="legend-title">RESPONSE TIME</div>
           <div class="legend-scale">
-            <div class="legend-gradient"></div>
+            <div class="legend-gradient" :style="{ background: gradientCss }"></div>
             <div class="legend-ticks">
-              <span>≥ 1s</span>
-              <span>500 ms</span>
+              <span>≥ 2s</span>
+              <span>1s</span>
               <span>0</span>
             </div>
           </div>
@@ -70,6 +70,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { GlobeEngine } from '@/three/globeEngine'
+import { latencyGradientCss } from '@/utils/latencyColor'
 import {
   anonymityLabel,
   flagEmoji,
@@ -89,6 +90,7 @@ const hovered = ref(null)
 const tooltipPosition = ref({ x: 0, y: 0 })
 const webglError = ref(false)
 const engine = ref(null)
+const gradientCss = latencyGradientCss()
 
 const proxyCount = computed(() => props.total || props.proxies.length)
 

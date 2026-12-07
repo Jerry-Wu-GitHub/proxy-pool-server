@@ -10,9 +10,21 @@
   >
     <div ref="container" class="heatmap-container"></div>
     <div v-if="isEmpty" class="heatmap-empty">当前维度组合没有可绘制的数据</div>
-    <div v-else class="heatmap-caption">
-      X 轴：{{ data.xDimensionLabel }} · Z 轴：{{ data.zDimensionLabel }} · 高度：{{ data.metricLabel }}
-    </div>
+    <template v-else>
+      <div class="heatmap-caption">
+        X 轴：{{ data.xDimensionLabel }} · Z 轴：{{ data.zDimensionLabel }} · 高度：{{ data.metricLabel }}
+      </div>
+      <div class="heatmap-legend">
+        <div class="heatmap-legend-title">{{ data.metricLabel }}</div>
+        <div class="heatmap-legend-scale">
+          <div class="heatmap-legend-bar" :style="{ background: legendGradient }"></div>
+          <div class="heatmap-legend-ticks">
+            <span>{{ maxLabel }}</span>
+            <span>{{ minLabel }}</span>
+          </div>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -27,6 +39,36 @@ const props = defineProps({
 const container = ref(null)
 const dragging = ref(false)
 const isEmpty = computed(() => !props.data || props.data.cells.length === 0)
+
+const maxLabel = computed(() => formatLegendValue(props.data?.maxValue))
+const minLabel = computed(() => formatLegendValue(props.data?.minValue))
+
+const legendGradient = computed(() => {
+  const maxValue = Number(props.data?.maxValue) || 0
+  const minValue = Number(props.data?.minValue) || 0
+  const lightnessOf = value => {
+    if (maxValue <= 0) {
+      return 66
+    }
+    const ratio = Math.min(
+      1,
+      Math.max(0, (0.18 + (value / maxValue) * 4.4) / 4.58),
+    )
+    return (68 - ratio * 46).toFixed(1)
+  }
+  return `linear-gradient(to top, hsl(205 72% ${lightnessOf(minValue)}%), hsl(205 72% ${lightnessOf(maxValue)}%))`
+})
+
+function formatLegendValue(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) {
+    return '--'
+  }
+  if (number >= 100) {
+    return Math.round(number).toLocaleString('zh-CN')
+  }
+  return number.toFixed(1).replace(/\.0$/, '')
+}
 
 let renderer = null
 let scene = null

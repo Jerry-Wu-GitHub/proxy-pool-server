@@ -1,8 +1,10 @@
 /**
  * 地球节点层。
  *
- * 将代理节点投影到屏幕，按国家与屏幕距离聚合为光点：
- * 视距越远聚合阈值越大；不同国家的节点永不合并。
+ * 节点按国家分组，再按 5° × 5° 经纬网格统计密度：
+ * 同一国家内，网格内节点数超过阈值时才合并；合并采用类似哈夫曼树的方式，
+ * 每次取距离最近的两个节点聚合，直到网格密度不超过阈值。
+ * 聚合节点坐标为其内部所有节点坐标的平均值。
  */
 
 import * as THREE from 'three'
@@ -10,6 +12,8 @@ import * as THREE from 'three'
 import { latencyColorRgb } from '@/utils/latencyColor'
 
 const NODE_ALTITUDE = 1.014
+const DENSITY_CELL_DEGREES = 5
+const DENSITY_THRESHOLD = 10
 
 function latLonToVector3(latitude, longitude, radius = NODE_ALTITUDE) {
   const phi = ((90 - latitude) * Math.PI) / 180
@@ -21,12 +25,67 @@ function latLonToVector3(latitude, longitude, radius = NODE_ALTITUDE) {
   )
 }
 
+class MinHeap {
+  constructor() {
+    this.items = []
+  }
+
+  get size() {
+    return this.items.length
+  }
+
+  push(item) {
+    const items = this.items
+    items.push(item)
+    let index = items.length - 1
+    while (index > 0) {
+      const parent = (index - 1) >> 1
+      if (items[parent].distance <= items[index].distance) {
+        break
+      }
+      ;[items[parent], items[index]] = [items[index], items[parent]]
+      index = parent
+    }
+  }
+
+  pop() {
+    const items = this.items
+    if (!items.length) {
+      return null
+    }
+    const top = items[0]
+    const last = items.pop()
+    if (items.length && last) {
+      items[0] = last
+      let index = 0
+      while (true) {
+        const left = index * 2 + 1
+        const right = left + 1
+        let smallest = index
+        if (left < items.length && items[left].distance < items[smallest].distance) {
+          smallest = left
+        }
+        if (right < items.length && items[right].distance < items[smallest].distance) {
+          smallest = right
+        }
+        if (smallest === index) {
+          break
+        }
+        ;[items[smallest], items[index]] = [items[index], items[smallest]]
+        index = smallest
+      }
+    }
+    return top
+  }
+}
+
 export class GlobeNodes {
   constructor(scene) {
     this.scene = scene
     this.canvas = scene.renderer.domElement
     this.entries = []
     this.clusters = []
+    this.visibleClusters = []
     this.onHover = null
     this.lastClusterAt = 0
 
@@ -84,35 +143,171 @@ export class GlobeNodes {
         const longitude = proxy?.metadata?.longitude
         return Number.isFinite(latitude) && Number.isFinite(longitude)
       })
-      .map(proxy => ({
-        proxy,
-        localPosition: latLonToVector3(
-          Number(proxy.metadata.latitude),
-          Number(proxy.metadata.longitude),
-        ),
-        countryCode:
-          proxy.metadata.countryCode ||
-          proxy.metadata.country ||
-          'UNKNOWN',
-        countryName:
-          proxy.metadata.country ||
-          proxy.metadata.countryCode ||
-          '未知',
-        latency:
-          proxy.status?.responseTimeMs === null ||
-          proxy.status?.responseTimeMs === undefined
-            ? null
-            : Number(proxy.status.responseTimeMs),
-      }))
+      .map(proxy => {
+        const latitude = Number(proxy.metadata.latitude)
+        const longitude = Number(proxy.metadata.longitude)
+        return {
+          proxy,
+          lat: latitude,
+          lon: longitude,
+          localPosition: latLonToVector3(latitude, longitude),
+          countryCode:
+            proxy.metadata.countryCode ||
+            proxy.metadata.country ||
+            'UNKNOWN',
+          countryName:
+            proxy.metadata.country ||
+            proxy.metadata.countryCode ||
+            '未知',
+          latency:
+            proxy.status?.responseTimeMs === null ||
+            proxy.status?.responseTimeMs === undefined
+              ? null
+              : Number(proxy.status.responseTimeMs),
+        }
+      })
 
+    this.clusters = this.buildClusters()
     this.buildGeometry()
     this.lastClusterAt = 0
     this.recluster(this.canvas.clientWidth, this.canvas.clientHeight)
   }
 
+  buildClusters() {
+    const countryGroups = new Map()
+    this.entries.forEach(entry => {
+      const group = countryGroups.get(entry.countryCode)
+      if (group) {
+        group.push(entry)
+      } else {
+        countryGroups.set(entry.countryCode, [entry])
+      }
+    })
+
+    const result = []
+    countryGroups.forEach(entries => {
+      const cells = new Map()
+      entries.forEach(entry => {
+        const cellKey = `${Math.floor((entry.lat + 90) / DENSITY_CELL_DEGREES)}|${Math.floor((entry.lon + 180) / DENSITY_CELL_DEGREES)}`
+        const bucket = cells.get(cellKey)
+        if (bucket) {
+          bucket.push(this.createCluster(entry))
+        } else {
+          cells.set(cellKey, [this.createCluster(entry)])
+        }
+      })
+      cells.forEach(items => {
+        this.mergeDense(items).forEach(cluster => result.push(cluster))
+      })
+    })
+
+    return result
+  }
+
+  createCluster(entry) {
+    const latency = entry.latency
+    const cluster = {
+      countryCode: entry.countryCode,
+      countryName: entry.countryName,
+      count: 1,
+      positionSum: entry.localPosition.clone(),
+      latencyTotal: latency === null ? 0 : latency,
+      latencyCount: latency === null ? 0 : 1,
+      latencyMin: latency,
+      latencyMax: latency,
+      proxies: [entry.proxy],
+      active: true,
+    }
+    cluster.center = cluster.positionSum.clone()
+    return cluster
+  }
+
+  mergeClusters(left, right) {
+    const count = left.count + right.count
+    const positionSum = left.positionSum.clone().add(right.positionSum)
+    let latencyMin = left.latencyMin
+    if (
+      right.latencyMin !== null &&
+      (latencyMin === null || right.latencyMin < latencyMin)
+    ) {
+      latencyMin = right.latencyMin
+    }
+    let latencyMax = left.latencyMax
+    if (
+      right.latencyMax !== null &&
+      (latencyMax === null || right.latencyMax > latencyMax)
+    ) {
+      latencyMax = right.latencyMax
+    }
+
+    const cluster = {
+      countryCode: left.countryCode,
+      countryName: left.countryName,
+      count,
+      positionSum,
+      latencyTotal: left.latencyTotal + right.latencyTotal,
+      latencyCount: left.latencyCount + right.latencyCount,
+      latencyMin,
+      latencyMax,
+      proxies: left.proxies.concat(right.proxies),
+      active: true,
+    }
+    cluster.center = positionSum.clone().divideScalar(count)
+    return cluster
+  }
+
+  mergeDense(items) {
+    if (items.length <= DENSITY_THRESHOLD) {
+      return items
+    }
+
+    const heap = new MinHeap()
+    const pushPair = (left, right) => {
+      const deltaX = left.center.x - right.center.x
+      const deltaY = left.center.y - right.center.y
+      const deltaZ = left.center.z - right.center.z
+      heap.push({
+        distance: deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ,
+        left,
+        right,
+      })
+    }
+
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        pushPair(items[i], items[j])
+      }
+    }
+
+    const active = new Set(items)
+    while (active.size > DENSITY_THRESHOLD && heap.size) {
+      const pair = heap.pop()
+      if (!pair) {
+        break
+      }
+      const { left, right } = pair
+      if (!active.has(left) || !active.has(right)) {
+        continue
+      }
+      active.delete(left)
+      active.delete(right)
+      left.active = false
+      right.active = false
+      const merged = this.mergeClusters(left, right)
+      active.add(merged)
+      active.forEach(other => {
+        if (other !== merged) {
+          pushPair(merged, other)
+        }
+      })
+    }
+
+    return [...active]
+  }
+
   buildGeometry() {
     this.geometry?.dispose()
-    const capacity = Math.max(this.entries.length, 1)
+    const capacity = Math.max(this.clusters.length, 1)
     this.positionArray = new Float32Array(capacity * 3)
     this.colorArray = new Float32Array(capacity * 3)
     this.sizeArray = new Float32Array(capacity)
@@ -143,121 +338,71 @@ export class GlobeNodes {
   }
 
   recluster(width, height) {
-    if (!this.entries.length || !width || !height) {
-      this.clusters = []
+    if (!this.clusters.length || !width || !height) {
+      this.visibleClusters = []
       this.geometry.setDrawRange(0, 0)
       return
     }
 
     const camera = this.scene.camera
     const cameraDirection = camera.position.clone().normalize()
-    const cameraDistance = camera.position.z
-    const mergeRadius = THREE.MathUtils.clamp(cameraDistance * 6, 13, 38)
-    const buckets = new Map()
-    const clusters = []
-
     const worldPosition = new THREE.Vector3()
+    const facing = new THREE.Vector3()
     const projected = new THREE.Vector3()
+    const visible = []
 
-    this.entries.forEach(entry => {
-      worldPosition.copy(entry.localPosition).applyMatrix4(
-        this.scene.earthGroup.matrixWorld,
-      )
-      if (worldPosition.clone().normalize().dot(cameraDirection) <= 0.03) {
+    this.clusters.forEach(cluster => {
+      const position = cluster.position || new THREE.Vector3()
+      position.copy(cluster.center).normalize().multiplyScalar(NODE_ALTITUDE)
+      cluster.position = position
+
+      worldPosition.copy(position).applyMatrix4(this.scene.earthGroup.matrixWorld)
+      facing.copy(worldPosition).normalize()
+      if (facing.dot(cameraDirection) <= 0.03) {
+        cluster.visible = false
         return
       }
 
       projected.copy(worldPosition).project(camera)
       const screenX = (projected.x * 0.5 + 0.5) * width
       const screenY = (-projected.y * 0.5 + 0.5) * height
-      if (screenX < -40 || screenX > width + 40 || screenY < -40 || screenY > height + 40) {
+      if (
+        screenX < -60 ||
+        screenX > width + 60 ||
+        screenY < -60 ||
+        screenY > height + 60
+      ) {
+        cluster.visible = false
         return
       }
 
-      const cellX = Math.floor(screenX / mergeRadius)
-      const cellY = Math.floor(screenY / mergeRadius)
-      let cluster = null
-
-      for (let offsetX = -1; offsetX <= 1 && !cluster; offsetX += 1) {
-        for (let offsetY = -1; offsetY <= 1 && !cluster; offsetY += 1) {
-          const bucketKey = `${entry.countryCode}|${cellX + offsetX}|${cellY + offsetY}`
-          const candidate = buckets.get(bucketKey)
-          if (!candidate) {
-            continue
-          }
-          const deltaX = candidate.screenX - screenX
-          const deltaY = candidate.screenY - screenY
-          if (Math.hypot(deltaX, deltaY) <= mergeRadius) {
-            cluster = candidate
-          }
-        }
-      }
-
-      if (!cluster) {
-        cluster = {
-          countryCode: entry.countryCode,
-          countryName: entry.countryName,
-          count: 0,
-          screenX: 0,
-          screenY: 0,
-          latencyTotal: 0,
-          latencyCount: 0,
-          latencyMin: null,
-          latencyMax: null,
-          positionSum: new THREE.Vector3(),
-          proxies: [],
-        }
-        buckets.set(`${entry.countryCode}|${cellX}|${cellY}`, cluster)
-        clusters.push(cluster)
-      }
-
-      cluster.count += 1
-      cluster.screenX += screenX
-      cluster.screenY += screenY
-      cluster.positionSum.add(entry.localPosition)
-      cluster.proxies.push(entry.proxy)
-      if (entry.latency !== null) {
-        cluster.latencyTotal += entry.latency
-        cluster.latencyCount += 1
-        cluster.latencyMin =
-          cluster.latencyMin === null
-            ? entry.latency
-            : Math.min(cluster.latencyMin, entry.latency)
-        cluster.latencyMax =
-          cluster.latencyMax === null
-            ? entry.latency
-            : Math.max(cluster.latencyMax, entry.latency)
-      }
+      cluster.screenX = screenX
+      cluster.screenY = screenY
+      cluster.visible = true
+      visible.push(cluster)
     })
 
-    this.writeGeometry(clusters)
-    this.clusters = clusters
+    this.visibleClusters = visible
+    this.writeGeometry(visible)
   }
 
   writeGeometry(clusters) {
     const color = new THREE.Color()
     clusters.forEach((cluster, index) => {
-      cluster.screenX /= cluster.count
-      cluster.screenY /= cluster.count
-      cluster.averageLatency = cluster.latencyCount
-        ? cluster.latencyTotal / cluster.latencyCount
-        : null
-
-      const position = cluster.positionSum.clone()
-      if (position.lengthSq() === 0) {
-        return
-      }
-      position.normalize().multiplyScalar(NODE_ALTITUDE)
-      cluster.position = position
-
+      const position = cluster.position
       this.positionArray[index * 3] = position.x
       this.positionArray[index * 3 + 1] = position.y
       this.positionArray[index * 3 + 2] = position.z
 
-      if (cluster.averageLatency === null) {
+      const averageLatency = cluster.latencyCount
+        ? cluster.latencyTotal / cluster.latencyCount
+        : null
+      cluster.averageLatency = averageLatency
+
+      if (averageLatency === null) {
         color.set(0x7b8ba3)
       } else {
-        const [red, green, blue] = latencyColorRgb(cluster.averageLatency)
+        const [red, green, blue] = latencyColorRgb(averageLatency)
         color.setRGB(red, green, blue)
       }
       cluster.color = `#${color.getHexString()}`
@@ -266,8 +411,7 @@ export class GlobeNodes {
       this.colorArray[index * 3 + 1] = color.g
       this.colorArray[index * 3 + 2] = color.b
 
-      this.sizeArray[index] =
-        4.6 + Math.log2(cluster.count + 1) * 2.3
+      this.sizeArray[index] = 4.6 + Math.log2(cluster.count + 1) * 2.3
     })
 
     this.geometry.setDrawRange(0, clusters.length)
@@ -288,7 +432,7 @@ export class GlobeNodes {
 
       let nearest = null
       let nearestDistance = 18
-      this.clusters.forEach(cluster => {
+      this.visibleClusters.forEach(cluster => {
         if (!cluster.position) {
           return
         }
@@ -316,6 +460,7 @@ export class GlobeNodes {
     this.material.dispose()
     this.scene.earthGroup.remove(this.points)
     this.clusters = []
+    this.visibleClusters = []
     this.entries = []
   }
 }

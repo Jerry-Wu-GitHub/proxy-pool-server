@@ -362,6 +362,58 @@
   pointer-events: none;
 }
 
+.heatmap-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(86, 160, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(5, 13, 24, 0.6);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.heatmap-legend-title {
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.heatmap-legend-scale {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.heatmap-legend-bar {
+  width: 9px;
+  height: 64px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to top,
+    hsl(205 72% 66%),
+    hsl(205 72% 22%)
+  );
+  box-shadow: inset 0 0 0 1px rgba(4, 10, 19, 0.4);
+}
+
+.heatmap-legend-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .heatmap-empty {
   display: flex;
   align-items: center;

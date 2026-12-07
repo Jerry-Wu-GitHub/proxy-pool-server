@@ -137,6 +137,7 @@ export class GlobeNodes {
 
   setProxies(proxies) {
     const list = Array.isArray(proxies) ? proxies : []
+    const nowSeconds = Date.now() / 1000
     this.entries = list
       .filter(proxy => {
         const latitude = proxy?.metadata?.latitude
@@ -146,6 +147,7 @@ export class GlobeNodes {
       .map(proxy => {
         const latitude = Number(proxy.metadata.latitude)
         const longitude = Number(proxy.metadata.longitude)
+        const firstSeenAt = proxy.status?.firstSeenAt
         return {
           proxy,
           lat: latitude,
@@ -164,6 +166,12 @@ export class GlobeNodes {
             proxy.status?.responseTimeMs === undefined
               ? null
               : Number(proxy.status.responseTimeMs),
+          aliveSeconds:
+            firstSeenAt === null ||
+            firstSeenAt === undefined ||
+            firstSeenAt === 0
+              ? null
+              : Math.max(0, nowSeconds - firstSeenAt),
         }
       })
 
@@ -206,6 +214,7 @@ export class GlobeNodes {
 
   createCluster(entry) {
     const latency = entry.latency
+    const aliveSeconds = entry.aliveSeconds
     const cluster = {
       countryCode: entry.countryCode,
       countryName: entry.countryName,
@@ -215,6 +224,8 @@ export class GlobeNodes {
       latencyCount: latency === null ? 0 : 1,
       latencyMin: latency,
       latencyMax: latency,
+      aliveTotal: aliveSeconds === null ? 0 : aliveSeconds,
+      aliveCount: aliveSeconds === null ? 0 : 1,
       proxies: [entry.proxy],
       active: true,
     }
@@ -249,6 +260,8 @@ export class GlobeNodes {
       latencyCount: left.latencyCount + right.latencyCount,
       latencyMin,
       latencyMax,
+      aliveTotal: left.aliveTotal + right.aliveTotal,
+      aliveCount: left.aliveCount + right.aliveCount,
       proxies: left.proxies.concat(right.proxies),
       active: true,
     }
@@ -398,6 +411,9 @@ export class GlobeNodes {
         ? cluster.latencyTotal / cluster.latencyCount
         : null
       cluster.averageLatency = averageLatency
+      cluster.averageAliveSeconds = cluster.aliveCount
+        ? cluster.aliveTotal / cluster.aliveCount
+        : null
 
       if (averageLatency === null) {
         color.set(0x7b8ba3)

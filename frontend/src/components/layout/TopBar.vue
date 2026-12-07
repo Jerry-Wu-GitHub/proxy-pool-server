@@ -25,6 +25,16 @@
           {{ preset.label }}
         </option>
       </select>
+      <select
+        class="latency-select"
+        :value="aliveValue"
+        aria-label="存活时间筛选"
+        @change="handleAliveChange"
+      >
+        <option v-for="preset in alivePresets" :key="preset.value" :value="preset.value">
+          {{ preset.label }}
+        </option>
+      </select>
       <FilterDropdown
         v-model="anonymityModel"
         label="匿名"
@@ -78,9 +88,12 @@ import { computed } from 'vue'
 import FilterDropdown from '@/components/filter/FilterDropdown.vue'
 import { formatClock, formatNumber, flagEmoji } from '@/utils/format'
 import {
+  ALIVE_PRESETS,
   ANONYMITY_OPTIONS,
   LATENCY_PRESETS,
   PROTOCOL_OPTIONS,
+  alivePresetValue,
+  applyAlivePreset,
   applyLatencyPreset,
   countActiveFilters,
   createFilters,
@@ -102,9 +115,11 @@ const emit = defineEmits(['update:filters', 'refresh'])
 const protocolOptions = PROTOCOL_OPTIONS
 const anonymityOptions = ANONYMITY_OPTIONS
 const latencyPresets = LATENCY_PRESETS
+const alivePresets = ALIVE_PRESETS
 
 const activeFilterCount = computed(() => countActiveFilters(props.filters))
 const latencyValue = computed(() => latencyPresetValue(props.filters))
+const aliveValue = computed(() => alivePresetValue(props.filters))
 const totalLabel = computed(() => `${formatNumber(props.total)} 个节点`)
 const updatedLabel = computed(() =>
   props.lastUpdated ? `同步于 ${formatClock(props.lastUpdated)}` : '等待数据',
@@ -149,6 +164,10 @@ const countryModel = computed({
 
 function handleLatencyChange(event) {
   emit('update:filters', applyLatencyPreset(props.filters, event.target.value))
+}
+
+function handleAliveChange(event) {
+  emit('update:filters', applyAlivePreset(props.filters, event.target.value))
 }
 
 function resetFilters() {

@@ -24,6 +24,14 @@ export const LATENCY_PRESETS = [
   { value: 'very-slow', label: '> 1000 ms', min: 1000, max: null },
 ]
 
+export const ALIVE_PRESETS = [
+  { value: '', label: '全部存活', min: null, max: null },
+  { value: 'hour', label: '≤ 1 小时', min: null, max: 3600 },
+  { value: 'day', label: '1 – 24 小时', min: 3600, max: 86400 },
+  { value: 'week', label: '1 – 7 天', min: 86400, max: 604800 },
+  { value: 'month', label: '> 7 天', min: 604800, max: null },
+]
+
 export function createFilters() {
   return {
     schemes: [],
@@ -31,6 +39,8 @@ export function createFilters() {
     countryCodes: [],
     minResponseTimeMs: null,
     maxResponseTimeMs: null,
+    minAliveSeconds: null,
+    maxAliveSeconds: null,
   }
 }
 
@@ -52,6 +62,72 @@ export function applyLatencyPreset(filters, presetValue) {
   }
 }
 
+export function alivePresetValue(filters) {
+  const matched = ALIVE_PRESETS.find(
+    preset =>
+      preset.min === (filters.minAliveSeconds ?? null) &&
+      preset.max === (filters.maxAliveSeconds ?? null),
+  )
+  return matched ? matched.value : ''
+}
+
+export function applyAlivePreset(filters, presetValue) {
+  const preset = ALIVE_PRESETS.find(item => item.value === presetValue) || ALIVE_PRESETS[0]
+  return {
+    ...filters,
+    minAliveSeconds: preset.min,
+    maxAliveSeconds: preset.max,
+  }
+}
+
+export function proxyAliveSeconds(proxy) {
+  const firstSeen = proxy?.status?.firstSeenAt
+  if (firstSeen === null || firstSeen === undefined || firstSeen === 0) {
+    return null
+  }
+  return Math.max(0, Date.now() / 1000 - Number(firstSeen))
+}
+
+export function hasAliveFilter(filters) {
+  return (
+    (filters.minAliveSeconds !== null && filters.minAliveSeconds !== undefined) ||
+    (filters.maxAliveSeconds !== null && filters.maxAliveSeconds !== undefined)
+  )
+}
+
+export function matchesAliveFilter(proxy, filters) {
+  if (!hasAliveFilter(filters)) {
+    return true
+  }
+  const alive = proxyAliveSeconds(proxy)
+  if (alive === null) {
+    return false
+  }
+  if (
+    filters.minAliveSeconds !== null &&
+    filters.minAliveSeconds !== undefined &&
+    alive < filters.minAliveSeconds
+  ) {
+    return false
+  }
+  if (
+    filters.maxAliveSeconds !== null &&
+    filters.maxAliveSeconds !== undefined &&
+    alive > filters.maxAliveSeconds
+  ) {
+    return false
+  }
+  return true
+}
+
+export function filterByAlive(proxies, filters) {
+  const list = Array.isArray(proxies) ? proxies : []
+  if (!hasAliveFilter(filters)) {
+    return list
+  }
+  return list.filter(proxy => matchesAliveFilter(proxy, filters))
+}
+
 export function countActiveFilters(filters) {
   let count = 0
   count += filters.schemes?.length || 0
@@ -61,6 +137,9 @@ export function countActiveFilters(filters) {
     (filters.minResponseTimeMs !== null && filters.minResponseTimeMs !== undefined) ||
     (filters.maxResponseTimeMs !== null && filters.maxResponseTimeMs !== undefined)
   ) {
+    count += 1
+  }
+  if (hasAliveFilter(filters)) {
     count += 1
   }
   return count
@@ -114,6 +193,10 @@ export function matchesFilters(proxy, filters) {
     if (latency === null || latency === undefined || latency > filters.maxResponseTimeMs) {
       return false
     }
+  }
+
+  if (!matchesAliveFilter(proxy, filters)) {
+    return false
   }
   return true
 }

@@ -73,7 +73,7 @@ import TopBar from '@/components/layout/TopBar.vue'
 import StatsPanel from '@/components/stats/StatsPanel.vue'
 import SplitResizer from '@/components/common/SplitResizer.vue'
 import { fetchProxies, requestRefresh } from '@/api/client'
-import { createFilters, isFiltered } from '@/utils/filters'
+import { createFilters, filterByAlive, hasAliveFilter, isFiltered } from '@/utils/filters'
 import { computeSummary } from '@/utils/stats'
 
 const AUTO_REFRESH_MS = 60000
@@ -135,8 +135,10 @@ async function loadData() {
     if (currentRequest !== requestId) {
       return
     }
-    proxies.value = result.proxies
-    total.value = result.total
+    const aliveActive = hasAliveFilter(filters.value)
+    const visibleProxies = filterByAlive(result.proxies, filters.value)
+    proxies.value = visibleProxies
+    total.value = aliveActive ? visibleProxies.length : result.total
     lastUpdated.value = Date.now()
 
     if (!isFiltered(filters.value)) {

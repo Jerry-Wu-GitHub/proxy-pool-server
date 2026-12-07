@@ -29,6 +29,16 @@
         </option>
       </select>
 
+      <select
+        class="modal-select"
+        :value="aliveValue"
+        @change="handleAliveChange"
+      >
+        <option v-for="preset in alivePresets" :key="preset.value" :value="preset.value">
+          {{ preset.label }}
+        </option>
+      </select>
+
       <button
         v-for="option in anonymityOptions"
         :key="option.value"
@@ -140,9 +150,12 @@ import EChart from '@/components/charts/EChart.vue'
 import Heatmap3D from '@/components/charts/Heatmap3D.vue'
 import { buildChartOption, CHART_TABS } from '@/utils/chartOptions'
 import {
+  ALIVE_PRESETS,
   ANONYMITY_OPTIONS,
   LATENCY_PRESETS,
   PROTOCOL_OPTIONS,
+  alivePresetValue,
+  applyAlivePreset,
   applyLatencyPreset,
   createFilters,
   filterProxies,
@@ -169,6 +182,7 @@ const emit = defineEmits(['close'])
 const protocolOptions = PROTOCOL_OPTIONS
 const anonymityOptions = ANONYMITY_OPTIONS
 const latencyPresets = LATENCY_PRESETS
+const alivePresets = ALIVE_PRESETS
 const dimensions = HEATMAP_DIMENSIONS
 const metrics = HEATMAP_METRICS
 const allTabs = [...CHART_TABS, { value: 'heatmap', label: '三维热力图' }]
@@ -209,6 +223,7 @@ watch(
 )
 
 const latencyValue = computed(() => latencyPresetValue(localFilters))
+const aliveValue = computed(() => alivePresetValue(localFilters))
 const countryOptions = computed(() => buildCountryOptions(props.proxies))
 
 const countryModel = computed({
@@ -268,6 +283,12 @@ function handleLatencyChange(event) {
   const next = applyLatencyPreset(localFilters, event.target.value)
   localFilters.minResponseTimeMs = next.minResponseTimeMs
   localFilters.maxResponseTimeMs = next.maxResponseTimeMs
+}
+
+function handleAliveChange(event) {
+  const next = applyAlivePreset(localFilters, event.target.value)
+  localFilters.minAliveSeconds = next.minAliveSeconds
+  localFilters.maxAliveSeconds = next.maxAliveSeconds
 }
 
 function resetLocalFilters() {

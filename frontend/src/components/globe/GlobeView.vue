@@ -74,6 +74,7 @@ import { latencyGradientCss } from '@/utils/latencyColor'
 import {
   anonymityLabel,
   flagEmoji,
+  formatDuration,
   formatLatency,
   protocolLabel,
 } from '@/utils/format'
@@ -128,6 +129,10 @@ const tooltipRows = computed(() => {
         className: latencyClass(status.responseTimeMs),
       },
       { label: '匿名级别', value: anonymityLabel(status.anonymityLevel) },
+      {
+        label: '存活时间',
+        value: formatDuration(cluster.averageAliveSeconds),
+      },
       { label: '城市', value: metadata.city || '--' },
       { label: '运营商', value: metadata.isp || metadata.carrier || '--' },
     ]
@@ -150,6 +155,10 @@ const tooltipRows = computed(() => {
         cluster.latencyMin === null
           ? '--'
           : `${Math.round(cluster.latencyMin)} – ${Math.round(cluster.latencyMax)} ms`,
+    },
+    {
+      label: '平均存活时间',
+      value: formatDuration(cluster.averageAliveSeconds),
     },
     {
       label: '协议',

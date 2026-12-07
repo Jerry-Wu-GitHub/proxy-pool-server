@@ -210,18 +210,40 @@ function buildBars() {
   data.cells.forEach(cell => {
     const normalized = maxValue > 0 ? Math.max(0, cell.value / maxValue) : 0
     const height = 0.18 + normalized * 4.4
-    const color = new THREE.Color()
-    color.setHSL(0.55 + normalized * 0.2, 0.72 + normalized * 0.24, 0.62 - normalized * 0.3)
+    const baseColor = new THREE.Color().setHSL(
+      0.55 + normalized * 0.12,
+      0.72 + normalized * 0.2,
+      0.62 - normalized * 0.32,
+    )
+
+    const geometry = new THREE.BoxGeometry(0.86, height, 0.86)
+    const positions = geometry.getAttribute('position')
+    const colorArray = new Float32Array(positions.count * 3)
+    for (let index = 0; index < positions.count; index += 1) {
+      const ratio = THREE.MathUtils.clamp(
+        (positions.getY(index) + height / 2) / height,
+        0,
+        1,
+      )
+      const shade = 0.58 + (1 - ratio) * 0.42
+      colorArray[index * 3] = baseColor.r * shade
+      colorArray[index * 3 + 1] = baseColor.g * shade
+      colorArray[index * 3 + 2] = baseColor.b * shade
+    }
+    geometry.setAttribute(
+      'color',
+      new THREE.BufferAttribute(colorArray, 3),
+    )
 
     const material = new THREE.MeshPhongMaterial({
-      color,
-      emissive: color.clone().multiplyScalar(0.24),
+      vertexColors: true,
+      emissive: baseColor.clone().multiplyScalar(0.24),
       shininess: 50,
       specular: 0x98e8ff,
       transparent: true,
       opacity: 0.92,
     })
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.86, height, 0.86), material)
+    const box = new THREE.Mesh(geometry, material)
     box.position.set(
       cell.x * spacing - offsetX,
       height / 2,

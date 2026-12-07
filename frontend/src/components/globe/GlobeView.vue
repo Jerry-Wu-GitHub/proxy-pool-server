@@ -4,9 +4,7 @@
     <div class="globe-header">
       <div class="globe-heading">
         <h2>全球节点分布</h2>
-        <p>节点按 IP 情报定位 · 颜色由响应时间决定：绿 → 红</p>
       </div>
-      <span class="panel-note">拖动旋转 · 滚轮缩放</span>
     </div>
 
     <div ref="stage" class="globe-stage">
@@ -15,14 +13,13 @@
       <div class="globe-overlay">
         <div class="globe-legend">
           <div class="legend-title">RESPONSE TIME</div>
-          <div class="legend-item">
-            <i class="legend-dot fast"></i>≤ 100 ms
-          </div>
-          <div class="legend-item">
-            <i class="legend-dot medium"></i>100 – 300 ms
-          </div>
-          <div class="legend-item">
-            <i class="legend-dot slow"></i>&gt; 300 ms
+          <div class="legend-scale">
+            <div class="legend-gradient"></div>
+            <div class="legend-ticks">
+              <span>≥ 1s</span>
+              <span>500 ms</span>
+              <span>0</span>
+            </div>
           </div>
         </div>
       </div>
@@ -30,8 +27,6 @@
       <div class="globe-corner">
         覆盖 {{ countryCount }} 个国家 · {{ proxyCount }} 个节点
       </div>
-
-      <div class="globe-hint">拖动旋转 · 滚轮缩放 · 悬停查看节点</div>
 
       <div v-if="webglError" class="globe-empty">
         <span>当前浏览器无法启用 WebGL，三维地球不可用</span>

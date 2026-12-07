@@ -18,14 +18,33 @@
       @refresh="handleRefresh"
     />
 
-    <main class="app-main">
+    <main
+      ref="mainElement"
+      class="app-main"
+      :style="{
+        '--left-width': `${leftWidth}px`,
+        '--right-width': `${rightWidth}px`,
+      }"
+    >
       <aside class="app-column left">
         <StatsPanel :summary="summary" :proxies="proxies" :loading="loading" />
       </aside>
 
+      <SplitResizer
+        orientation="vertical"
+        @drag-start="startLeftDrag"
+        @drag="dragLeft"
+      />
+
       <section class="app-column center">
         <GlobeView :proxies="proxies" :total="total" :loading="loading" />
       </section>
+
+      <SplitResizer
+        orientation="vertical"
+        @drag-start="startRightDrag"
+        @drag="dragRight"
+      />
 
       <aside class="app-column right">
         <ChatPanel :filters="filters" />
@@ -52,12 +71,21 @@ import ChatPanel from '@/components/chat/ChatPanel.vue'
 import GlobeView from '@/components/globe/GlobeView.vue'
 import TopBar from '@/components/layout/TopBar.vue'
 import StatsPanel from '@/components/stats/StatsPanel.vue'
+import SplitResizer from '@/components/common/SplitResizer.vue'
 import { fetchProxies, requestRefresh } from '@/api/client'
 import { createFilters, isFiltered } from '@/utils/filters'
 import { computeSummary } from '@/utils/stats'
 
 const AUTO_REFRESH_MS = 60000
 const PROXY_LIMIT = 5000
+const RESIZER_SIZE = 12
+const LEFT_MIN = 132
+const RIGHT_MIN = 210
+const CENTER_MIN = 176
+
+const mainElement = ref(null)
+const leftWidth = ref(356)
+const rightWidth = ref(406)
 
 const filters = ref(createFilters())
 const proxies = ref([])
@@ -131,6 +159,43 @@ async function loadData() {
 
 function updateFilters(nextFilters) {
   filters.value = nextFilters
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value))
+}
+
+let leftStart = 0
+let rightStart = 0
+
+function startLeftDrag() {
+  leftStart = leftWidth.value
+}
+
+function dragLeft({ deltaX }) {
+  const total = (mainElement.value?.clientWidth || 0) - 32
+  if (total <= 0) {
+    return
+  }
+  const max = total - rightWidth.value - CENTER_MIN - RESIZER_SIZE * 2
+  leftWidth.value = Math.round(
+    clamp(leftStart + deltaX, LEFT_MIN, Math.max(LEFT_MIN, max)),
+  )
+}
+
+function startRightDrag() {
+  rightStart = rightWidth.value
+}
+
+function dragRight({ deltaX }) {
+  const total = (mainElement.value?.clientWidth || 0) - 32
+  if (total <= 0) {
+    return
+  }
+  const max = total - leftWidth.value - CENTER_MIN - RESIZER_SIZE * 2
+  rightWidth.value = Math.round(
+    clamp(rightStart - deltaX, RIGHT_MIN, Math.max(RIGHT_MIN, max)),
+  )
 }
 
 async function handleRefresh() {

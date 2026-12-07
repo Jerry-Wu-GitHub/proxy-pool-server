@@ -7,9 +7,9 @@
 
 import * as THREE from 'three'
 
+import { latencyColorRgb } from '@/utils/latencyColor'
+
 const NODE_ALTITUDE = 1.014
-const MIN_LATENCY_SCALE = 350
-const MAX_LATENCY_SCALE = 2200
 
 function latLonToVector3(latitude, longitude, radius = NODE_ALTITUDE) {
   const phi = ((90 - latitude) * Math.PI) / 180
@@ -29,7 +29,6 @@ export class GlobeNodes {
     this.clusters = []
     this.onHover = null
     this.lastClusterAt = 0
-    this.latencyScale = MIN_LATENCY_SCALE
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
@@ -106,28 +105,9 @@ export class GlobeNodes {
             : Number(proxy.status.responseTimeMs),
       }))
 
-    this.latencyScale = this.computeLatencyScale()
     this.buildGeometry()
     this.lastClusterAt = 0
     this.recluster(this.canvas.clientWidth, this.canvas.clientHeight)
-  }
-
-  computeLatencyScale() {
-    const latencies = this.entries
-      .map(entry => entry.latency)
-      .filter(value => value !== null)
-      .sort((left, right) => left - right)
-    if (!latencies.length) {
-      return MIN_LATENCY_SCALE
-    }
-    const index = Math.min(
-      latencies.length - 1,
-      Math.floor(latencies.length * 0.9),
-    )
-    return Math.max(
-      MIN_LATENCY_SCALE,
-      Math.min(MAX_LATENCY_SCALE, latencies[index]),
-    )
   }
 
   buildGeometry() {
@@ -277,14 +257,8 @@ export class GlobeNodes {
       if (cluster.averageLatency === null) {
         color.set(0x7b8ba3)
       } else {
-        const normalized = THREE.MathUtils.clamp(
-          cluster.averageLatency / this.latencyScale,
-          0,
-          1,
-        )
-        const brightness =
-          0.55 + Math.min(0.22, Math.log2(cluster.count + 1) * 0.035)
-        color.setHSL(0.34 * (1 - normalized), 0.92, brightness)
+        const [red, green, blue] = latencyColorRgb(cluster.averageLatency)
+        color.setRGB(red, green, blue)
       }
       cluster.color = `#${color.getHexString()}`
 

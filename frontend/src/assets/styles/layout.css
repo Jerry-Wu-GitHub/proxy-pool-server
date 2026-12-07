@@ -9,9 +9,7 @@
 }
 
 .app-main {
-  display: grid;
-  grid-template-columns: 356px minmax(0, 1fr) 406px;
-  gap: 14px;
+  display: flex;
   flex: 1;
   min-height: 0;
   padding: 0 16px 16px;
@@ -25,18 +23,73 @@
   min-height: 0;
 }
 
-@media (max-width: 1680px) {
-  .app-main {
-    grid-template-columns: 324px minmax(0, 1fr) 372px;
-  }
+.app-column.left {
+  flex: 0 0 var(--left-width, 356px);
 }
 
-@media (max-width: 1440px) {
-  .app-main {
-    grid-template-columns: 300px minmax(0, 1fr) 348px;
-    gap: 11px;
-    padding: 0 11px 11px;
-  }
+.app-column.center {
+  flex: 1 1 0;
+  min-width: var(--center-min, 176px);
+}
+
+.app-column.right {
+  flex: 0 0 var(--right-width, 406px);
+}
+
+.split-resizer {
+  flex: none;
+  position: relative;
+  z-index: 30;
+  background: transparent;
+  touch-action: none;
+}
+
+.split-resizer.vertical {
+  flex: 0 0 12px;
+  width: 12px;
+  cursor: col-resize;
+}
+
+.split-resizer.vertical::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--border-color);
+  transition: background 0.18s ease, width 0.18s ease;
+}
+
+.split-resizer.vertical:hover::after,
+.split-resizer.vertical.active::after {
+  width: 2px;
+  background: var(--accent);
+}
+
+.split-resizer.horizontal {
+  flex: 0 0 12px;
+  height: 12px;
+  cursor: row-resize;
+}
+
+.split-resizer.horizontal::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  background: var(--border-color);
+  transition: background 0.18s ease, height 0.18s ease;
+}
+
+.split-resizer.horizontal:hover::after,
+.split-resizer.horizontal.active::after {
+  height: 2px;
+  background: var(--accent);
 }
 
 @media (max-width: 1200px) {
@@ -51,23 +104,28 @@
   }
 
   .app-main {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 620px auto;
+    flex-direction: column;
+  }
+
+  .app-main > .split-resizer {
+    display: none;
   }
 
   .app-column.left,
   .app-column.right {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(240px, auto);
+    flex: 0 0 auto;
+  }
+
+  .app-column.center {
+    flex: 0 0 620px;
+    min-width: 0;
   }
 
   .app-column.left > .stats-panel {
-    grid-column: span 2;
+    min-height: 460px;
   }
 
-  .app-column.right > .chat-panel {
-    grid-column: span 2;
+  .app-column.right {
     min-height: 560px;
   }
 }

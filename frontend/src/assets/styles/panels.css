@@ -52,14 +52,19 @@
 .panel-heading .heading-left {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .panel-note {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-muted);
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.3px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -176,6 +181,8 @@
   color: var(--text-muted);
   font-size: 10.5px;
   letter-spacing: 0.3px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: 0.18s ease;
 }
 

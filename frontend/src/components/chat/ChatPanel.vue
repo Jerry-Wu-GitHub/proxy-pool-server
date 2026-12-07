@@ -5,56 +5,68 @@
         <span>AI 分析助手</span>
       </div>
       <div class="chat-heading-actions">
-        <span class="model-badge">{{ modelLabel }}</span>
         <button class="ghost-button" type="button" @click="clearChat">清空</button>
       </div>
     </div>
 
-    <div ref="messagesElement" class="chat-messages">
-      <ChatMessage
-        v-for="message in messages"
-        :key="message.id"
-        :message="message"
-        :streaming="Boolean(message.streaming)"
+    <div ref="bodyElement" class="chat-body">
+      <div ref="messagesElement" class="chat-messages">
+        <ChatMessage
+          v-for="message in messages"
+          :key="message.id"
+          :message="message"
+          :streaming="Boolean(message.streaming)"
+        />
+      </div>
+
+      <SplitResizer
+        orientation="horizontal"
+        class="chat-resizer"
+        @drag-start="startComposeDrag"
+        @drag="resizeCompose"
       />
-    </div>
 
-    <div v-if="sending || isTyping" class="chat-status">
-      <span class="dot"></span>
-      <span>{{ statusDisplay }}</span>
-    </div>
+      <div ref="composeElement" class="chat-compose" :style="composeStyle">
+        <div v-if="sending || isTyping" class="chat-status">
+          <span class="dot"></span>
+          <span>{{ statusDisplay }}</span>
+        </div>
 
-    <div class="chat-suggestions">
-      <button
-        v-for="suggestion in suggestions"
-        :key="suggestion"
-        class="suggestion-chip"
-        type="button"
-        :disabled="sending || isTyping"
-        @click="send(suggestion)"
-      >
-        {{ suggestion }}
-      </button>
-    </div>
+        <div class="chat-suggestions">
+          <button
+            v-for="suggestion in suggestions"
+            :key="suggestion"
+            class="suggestion-chip"
+            type="button"
+            :disabled="sending || isTyping"
+            @click="send(suggestion)"
+          >
+            {{ suggestion }}
+          </button>
+        </div>
 
-    <form class="chat-input-row" @submit.prevent="send()">
-      <textarea
-        ref="inputElement"
-        v-model="input"
-        class="chat-input"
-        rows="2"
-        maxlength="2000"
-        placeholder="问问当前数据，例如：哪些国家的节点延迟最低？"
-        @keydown="handleKeydown"
-        @input="resizeInput"
-      ></textarea>
-      <button class="send-button" type="submit" :disabled="sending || isTyping">
-        {{ sending ? '分析中' : '发送' }}
-      </button>
-    </form>
+        <form class="composer-card" @submit.prevent="send()">
+          <textarea
+            ref="inputElement"
+            v-model="input"
+            class="composer-textarea"
+            rows="1"
+            maxlength="2000"
+            placeholder="问问当前数据，例如：哪些国家的节点延迟最低？"
+            @keydown="handleKeydown"
+            @input="resizeInput"
+          ></textarea>
+          <div class="composer-footer">
+            <button class="send-button" type="submit" :disabled="sending || isTyping || !input.trim()">
+              {{ sending ? '分析中' : '发送' }}
+            </button>
+          </div>
+        </form>
 
-    <div class="chat-disclaimer">
-      {{ filterHint }} · AI 结论基于实时代理池数据，请结合实测记录核验
+        <div class="chat-disclaimer">
+          {{ filterHint }} · AI 结论基于实时代理池数据，请结合实测记录核验
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -69,12 +81,17 @@ import {
 } from 'vue'
 
 import ChatMessage from '@/components/chat/ChatMessage.vue'
+import SplitResizer from '@/components/common/SplitResizer.vue'
 import { streamChat } from '@/api/client'
 import { countActiveFilters } from '@/utils/filters'
 
 const props = defineProps({
   filters: { type: Object, required: true },
 })
+
+const COMPOSE_MIN = 92
+const MESSAGE_MIN = 72
+const RESIZER_SIZE = 12
 
 const suggestions = [
   '当前筛选下哪个国家节点最多？',
@@ -83,6 +100,8 @@ const suggestions = [
   '哪些国家的节点质量更稳定？',
 ]
 
+const bodyElement = ref(null)
+const composeElement = ref(null)
 const messagesElement = ref(null)
 const inputElement = ref(null)
 const messages = ref([createWelcomeMessage()])
@@ -90,13 +109,14 @@ const history = ref([])
 const input = ref('')
 const sending = ref(false)
 const isTyping = ref(false)
-const modelLabel = ref('AI')
 const statusText = ref('')
+const composeHeight = ref(null)
 
 let typingTimer = null
 let activeMessage = null
 let abortController = null
 let scrollScheduled = false
+let composeStart = 0
 
 const filterHint = computed(() => {
   const count = countActiveFilters(props.filters)
@@ -110,6 +130,13 @@ const statusDisplay = computed(() => {
   return isTyping.value ? 'AI 正在输入…' : ''
 })
 
+const composeStyle = computed(() => {
+  if (composeHeight.value === null) {
+    return {}
+  }
+  return { height: `${composeHeight.value}px` }
+})
+
 function createWelcomeMessage() {
   const content =
     '我是代理池数据助手。可以问我节点分布、延迟、协议结构或具体节点明细，' +
@@ -119,6 +146,7 @@ function createWelcomeMessage() {
     role: 'assistant',
     content,
     displayContent: content,
+    createdAt: Date.now(),
   }
 }
 
@@ -180,7 +208,7 @@ function resizeInput() {
     return
   }
   inputElement.value.style.height = 'auto'
-  inputElement.value.style.height = `${Math.min(inputElement.value.scrollHeight, 112)}px`
+  inputElement.value.style.height = `${Math.min(inputElement.value.scrollHeight, 132)}px`
 }
 
 function handleKeydown(event) {
@@ -188,6 +216,25 @@ function handleKeydown(event) {
     event.preventDefault()
     send()
   }
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function startComposeDrag() {
+  composeStart = composeElement.value?.offsetHeight || COMPOSE_MIN
+}
+
+function resizeCompose({ deltaY }) {
+  const bodyHeight = bodyElement.value?.clientHeight || 0
+  if (!bodyHeight) {
+    return
+  }
+  const max = Math.max(COMPOSE_MIN, bodyHeight - MESSAGE_MIN - RESIZER_SIZE)
+  composeHeight.value = Math.round(
+    clamp(composeStart - deltaY, COMPOSE_MIN, max),
+  )
 }
 
 async function send(text) {
@@ -206,6 +253,7 @@ async function send(text) {
     role: 'user',
     content: question,
     displayContent: question,
+    createdAt: Date.now(),
   })
   messages.value.push(userMessage)
   history.value.push({ role: 'user', content: question })
@@ -218,6 +266,8 @@ async function send(text) {
     streaming: true,
     toolActive: false,
     error: false,
+    model: '',
+    createdAt: Date.now(),
   })
   messages.value.push(assistantMessage)
   activeMessage = assistantMessage
@@ -240,6 +290,12 @@ async function send(text) {
       },
       {
         onDelta(delta) {
+          const needsParagraphBreak =
+            assistantMessage.toolActive &&
+            assistantMessage.content.trim().length > 0
+          if (needsParagraphBreak) {
+            assistantMessage.content += '\n\n'
+          }
           assistantMessage.content += delta
           assistantMessage.toolActive = false
           statusText.value = 'AI 正在生成回答…'
@@ -251,7 +307,7 @@ async function send(text) {
         },
         onModel(model) {
           if (model) {
-            modelLabel.value = String(model).toUpperCase()
+            assistantMessage.model = String(model).toUpperCase()
           }
         },
       },

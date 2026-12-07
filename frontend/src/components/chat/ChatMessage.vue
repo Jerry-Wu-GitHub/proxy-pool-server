@@ -1,9 +1,6 @@
 <template>
   <div class="chat-message" :class="message.role">
-    <div class="message-role">
-      {{ roleLabel }}
-      <span v-if="message.toolActive"> · 查询数据中</span>
-    </div>
+    <div v-if="message.toolActive" class="message-tool-status">查询数据中</div>
     <div class="message-bubble" :class="{ 'is-error': message.error }">
       <div ref="contentElement" class="message-content" v-html="renderedHtml"></div>
       <span
@@ -12,14 +9,28 @@
         aria-hidden="true"
       ></span>
     </div>
+
+    <div class="message-meta">
+      <button
+        class="message-copy"
+        type="button"
+        :class="{ copied }"
+        @click="copyContent"
+      >
+        {{ copied ? '已复制' : '复制' }}
+      </button>
+      <span v-if="modelName" class="message-model">{{ modelName }}</span>
+      <span v-if="timeLabel" class="message-time">{{ timeLabel }}</span>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { renderMarkdownToHtml } from '@/utils/markdown'
 import { renderMermaidBlocks } from '@/utils/mermaidRenderer'
+import { formatClock } from '@/utils/format'
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -27,13 +38,9 @@ const props = defineProps({
 })
 
 const contentElement = ref(null)
+const copied = ref(false)
 
-const roleLabel = computed(() => {
-  if (props.message.role === 'user') {
-    return '你'
-  }
-  return props.message.error ? '系统提示' : 'AI 分析'
-})
+let copyTimer = null
 
 const displayContent = computed(
   () => props.message.displayContent ?? props.message.content ?? '',
@@ -45,6 +52,20 @@ const showCursor = computed(
     props.message.streaming &&
     displayContent.value.length < (props.message.content || '').length,
 )
+
+const modelName = computed(() => {
+  if (props.message.role !== 'assistant') {
+    return ''
+  }
+  return props.message.model || ''
+})
+
+const timeLabel = computed(() => {
+  if (!props.message.createdAt) {
+    return ''
+  }
+  return formatClock(props.message.createdAt)
+})
 
 const renderedHtml = computed(() => {
   if (props.message.role === 'assistant') {
@@ -59,6 +80,20 @@ function escapeHtml(text) {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+}
+
+async function copyContent() {
+  const text = props.message.content || ''
+  try {
+    await navigator.clipboard.writeText(text)
+    copied.value = true
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  } catch (error) {
+    console.warn('复制失败:', error)
+  }
 }
 
 async function renderRichBlocks() {
@@ -77,4 +112,8 @@ watch(
 )
 
 onMounted(() => renderRichBlocks())
+
+onBeforeUnmount(() => {
+  clearTimeout(copyTimer)
+})
 </script>

@@ -15,16 +15,12 @@
 
 .globe-heading h2 {
   margin: 0;
+  overflow: hidden;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: 1.8px;
-}
-
-.globe-heading p {
-  margin: 5px 0 0;
-  color: var(--text-muted);
-  font-size: 10.5px;
-  letter-spacing: 0.3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .globe-stage {
@@ -53,15 +49,16 @@
 
 .globe-overlay {
   position: absolute;
+  inset: 0;
   z-index: 4;
   pointer-events: none;
 }
 
 .globe-legend {
   position: absolute;
-  top: 18px;
-  left: 20px;
-  padding: 11px 13px;
+  right: 18px;
+  bottom: 18px;
+  padding: 10px 12px;
   border: 1px solid rgba(86, 160, 255, 0.15);
   border-radius: 10px;
   background: rgba(5, 13, 24, 0.58);
@@ -69,42 +66,44 @@
 }
 
 .legend-title {
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   color: var(--text-muted);
   font-size: 9px;
   letter-spacing: 1.4px;
+  white-space: nowrap;
 }
 
-.legend-item {
+.legend-scale {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 5px;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.legend-gradient {
+  width: 10px;
+  height: 84px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to top,
+    #4dffb8 0%,
+    #6dffcf 15%,
+    #a9f58d 30%,
+    #ffc857 50%,
+    #ffad66 75%,
+    #ff5d73 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(4, 10, 19, 0.4);
+}
+
+.legend-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   color: var(--text-secondary);
-  font-size: 10px;
   font-family: var(--font-mono);
-}
-
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-}
-
-.legend-dot.fast {
-  background: var(--latency-fast);
-  color: var(--latency-fast);
-}
-
-.legend-dot.medium {
-  background: var(--latency-medium);
-  color: var(--latency-medium);
-}
-
-.legend-dot.slow {
-  background: var(--latency-slow);
-  color: var(--latency-slow);
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .globe-corner {
@@ -118,22 +117,6 @@
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 10px;
-  backdrop-filter: blur(8px);
-}
-
-.globe-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  padding: 6px 12px;
-  border: 1px solid rgba(86, 160, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(5, 13, 24, 0.55);
-  color: var(--text-muted);
-  font-size: 9.5px;
-  letter-spacing: 0.7px;
-  white-space: nowrap;
   backdrop-filter: blur(8px);
 }
 

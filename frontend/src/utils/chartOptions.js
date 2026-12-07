@@ -195,11 +195,13 @@ export function buildLatencyOption(summary) {
     series: [
       {
         type: 'bar',
-        barWidth: '56%',
+        barWidth: '100%',
+        barGap: '0%',
+        barCategoryGap: '0%',
         data: buckets.map((item, index) => ({
           value: item.count,
           itemStyle: {
-            borderRadius: [4, 4, 0, 0],
+            borderRadius: 0,
             color: LATENCY_COLORS[index % LATENCY_COLORS.length],
             opacity: 0.82,
           },

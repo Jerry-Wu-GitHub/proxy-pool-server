@@ -7,6 +7,28 @@
 
 export const LATENCY_BOUNDARIES = [0, 100, 200, 300, 500, 800, 1200, 2000]
 
+export const ALIVE_BOUNDARIES = [
+  0,
+  3600,
+  21600,
+  86400,
+  259200,
+  604800,
+  1209600,
+  2592000,
+]
+
+const ALIVE_BUCKET_LABELS = [
+  '0–1h',
+  '1–6h',
+  '6–24h',
+  '1–3d',
+  '3–7d',
+  '7–14d',
+  '14–30d',
+  '30d+',
+]
+
 export function latencyBucketIndex(latency) {
   for (let index = 0; index < LATENCY_BOUNDARIES.length - 1; index += 1) {
     if (latency < LATENCY_BOUNDARIES[index + 1]) {
@@ -24,6 +46,20 @@ export function latencyBucketLabels() {
   labels.push(`${LATENCY_BOUNDARIES[LATENCY_BOUNDARIES.length - 1]}+ms`)
   return labels
 }
+
+export function aliveBucketIndex(seconds) {
+  for (let index = 0; index < ALIVE_BOUNDARIES.length - 1; index += 1) {
+    if (seconds < ALIVE_BOUNDARIES[index + 1]) {
+      return index
+    }
+  }
+  return ALIVE_BOUNDARIES.length - 1
+}
+
+export function aliveBucketLabels() {
+  return [...ALIVE_BUCKET_LABELS]
+}
+
 
 function average(values) {
   if (!values.length) {
@@ -85,6 +121,7 @@ export function computeSummary(proxies) {
   const schemeCounts = {}
   const anonymityCounts = { elite: 0, anonymous: 0, transparent: 0, unknown: 0 }
   const bucketCounts = new Array(latencyBucketLabels().length).fill(0)
+  const aliveBucketCounts = new Array(aliveBucketLabels().length).fill(0)
   const countryMap = new Map()
 
   list.forEach(proxy => {
@@ -102,7 +139,9 @@ export function computeSummary(proxies) {
 
     const status = getStatus(proxy)
     if (status?.firstSeenAt) {
-      aliveSeconds.push(Math.max(0, nowSeconds - status.firstSeenAt))
+      const seconds = Math.max(0, nowSeconds - status.firstSeenAt)
+      aliveSeconds.push(seconds)
+      aliveBucketCounts[aliveBucketIndex(seconds)] += 1
     }
 
     const code = countryCodeOf(proxy)
@@ -142,6 +181,7 @@ export function computeSummary(proxies) {
   const measuredCount = latencies.length
   const avgLatency = average(latencies)
   const labels = latencyBucketLabels()
+  const aliveLabels = aliveBucketLabels()
   const total = list.length
   const eliteCount = anonymityCounts.elite || 0
 
@@ -164,6 +204,10 @@ export function computeSummary(proxies) {
     latencyBuckets: labels.map((label, index) => ({
       label,
       count: bucketCounts[index],
+    })),
+    aliveBuckets: aliveLabels.map((label, index) => ({
+      label,
+      count: aliveBucketCounts[index],
     })),
     countries,
   }

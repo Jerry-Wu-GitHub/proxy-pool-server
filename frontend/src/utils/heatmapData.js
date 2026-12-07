@@ -1,15 +1,21 @@
 /**
  * 三维热力图数据构建。
  *
- * 把代理集合按两个维度分桶，统计每个格子的数量与平均响应时间。
+ * 把代理集合按两个维度分桶，统计每个格子的数量、平均响应时间与平均存活时间。
  */
 
 import { anonymityLabel, protocolLabel } from './format'
-import { latencyBucketIndex, latencyBucketLabels } from './stats'
+import {
+  aliveBucketIndex,
+  aliveBucketLabels,
+  latencyBucketIndex,
+  latencyBucketLabels,
+} from './stats'
 
 export const HEATMAP_DIMENSIONS = [
   { value: 'protocol', label: '协议类型' },
   { value: 'latency', label: '响应时间' },
+  { value: 'alive', label: '存活时间' },
   { value: 'anonymity', label: '匿名级别' },
   { value: 'country', label: '国家' },
 ]
@@ -17,6 +23,7 @@ export const HEATMAP_DIMENSIONS = [
 export const HEATMAP_METRICS = [
   { value: 'count', label: '数量' },
   { value: 'latency', label: '平均响应时间' },
+  { value: 'alive', label: '平均存活时间' },
 ]
 
 const COUNTRY_HEATMAP_LIMIT = 12
@@ -29,6 +36,14 @@ export function metricLabel(value) {
   return HEATMAP_METRICS.find(item => item.value === value)?.label || value
 }
 
+function aliveSecondsOf(proxy, nowSeconds) {
+  const firstSeenAt = proxy?.status?.firstSeenAt
+  if (!firstSeenAt) {
+    return null
+  }
+  return Math.max(0, nowSeconds - firstSeenAt)
+}
+
 export function proxyDimensionValue(proxy, dimension) {
   if (dimension === 'protocol') {
     return protocolLabel(proxy?.scheme)
@@ -39,6 +54,13 @@ export function proxyDimensionValue(proxy, dimension) {
       return '未测量'
     }
     return latencyBucketLabels()[latencyBucketIndex(Number(latency))]
+  }
+  if (dimension === 'alive') {
+    const seconds = aliveSecondsOf(proxy, Date.now() / 1000)
+    if (seconds === null) {
+      return '未知'
+    }
+    return aliveBucketLabels()[aliveBucketIndex(seconds)]
   }
   if (dimension === 'anonymity') {
     return anonymityLabel(proxy?.status?.anonymityLevel || 'unknown')
@@ -62,8 +84,9 @@ export function buildDimensionCategories(proxies, dimension) {
 
   let entries = [...counter.entries()].sort((left, right) => right[1] - left[1])
 
-  if (dimension === 'latency') {
-    const order = latencyBucketLabels()
+  if (dimension === 'latency' || dimension === 'alive') {
+    const order =
+      dimension === 'latency' ? latencyBucketLabels() : aliveBucketLabels()
     entries = order
       .map(label => [label, counter.get(label) || 0])
       .filter(([, count]) => count > 0)
@@ -99,6 +122,7 @@ export function buildHeatmapData(
   zOrder = null,
 ) {
   const list = Array.isArray(proxies) ? proxies : []
+  const nowSeconds = Date.now() / 1000
   const xLabels = orderedLabels(
     buildDimensionCategories(list, xDimension),
     xOrder,
@@ -127,6 +151,8 @@ export function buildHeatmapData(
       count: 0,
       latencyTotal: 0,
       latencyCount: 0,
+      aliveTotal: 0,
+      aliveCount: 0,
     }
     cell.count += 1
     const latency = proxy?.status?.responseTimeMs
@@ -134,16 +160,21 @@ export function buildHeatmapData(
       cell.latencyTotal += Number(latency)
       cell.latencyCount += 1
     }
+    const aliveSeconds = aliveSecondsOf(proxy, nowSeconds)
+    if (aliveSeconds !== null) {
+      cell.aliveTotal += aliveSeconds
+      cell.aliveCount += 1
+    }
     cellMap.set(key, cell)
   })
 
   const cells = [...cellMap.values()].map(cell => {
-    const value =
-      metric === 'latency'
-        ? cell.latencyCount
-          ? cell.latencyTotal / cell.latencyCount
-          : 0
-        : cell.count
+    let value = cell.count
+    if (metric === 'latency') {
+      value = cell.latencyCount ? cell.latencyTotal / cell.latencyCount : 0
+    } else if (metric === 'alive') {
+      value = cell.aliveCount ? cell.aliveTotal / cell.aliveCount : 0
+    }
     return {
       x: cell.x,
       z: cell.z,

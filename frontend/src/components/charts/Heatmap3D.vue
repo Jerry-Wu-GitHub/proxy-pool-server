@@ -32,6 +32,28 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 
+import { formatDuration } from '@/utils/format'
+
+const MAX_BAR_HEIGHT = 0.18 + 4.4
+
+function heatColorStyle(ratio) {
+  return {
+    hue: 0.5 + ratio * 0.16,
+    saturation: 0.72 + ratio * 0.22,
+    lightness: 0.62 - ratio * 0.48,
+  }
+}
+
+function heatRatioOf(value, maxValue) {
+  if (maxValue <= 0) {
+    return 0
+  }
+  return Math.min(
+    1,
+    Math.max(0, (0.18 + (value / maxValue) * 4.4) / MAX_BAR_HEIGHT),
+  )
+}
+
 const props = defineProps({
   data: { type: Object, required: true },
 })
@@ -46,23 +68,28 @@ const minLabel = computed(() => formatLegendValue(props.data?.minValue))
 const legendGradient = computed(() => {
   const maxValue = Number(props.data?.maxValue) || 0
   const minValue = Number(props.data?.minValue) || 0
-  const lightnessOf = value => {
-    if (maxValue <= 0) {
-      return 66
-    }
-    const ratio = Math.min(
-      1,
-      Math.max(0, (0.18 + (value / maxValue) * 4.4) / 4.58),
+  const startRatio = heatRatioOf(minValue, maxValue)
+  const endRatio = heatRatioOf(maxValue, maxValue)
+  const steps = 5
+  const stops = []
+  for (let index = 0; index <= steps; index += 1) {
+    const position = index / steps
+    const ratio = startRatio + (endRatio - startRatio) * position
+    const style = heatColorStyle(ratio)
+    stops.push(
+      `hsl(${(style.hue * 360).toFixed(0)} ${(style.saturation * 100).toFixed(0)}% ${(style.lightness * 100).toFixed(1)}%) ${(position * 100).toFixed(0)}%`,
     )
-    return (68 - ratio * 46).toFixed(1)
   }
-  return `linear-gradient(to top, hsl(205 72% ${lightnessOf(minValue)}%), hsl(205 72% ${lightnessOf(maxValue)}%))`
+  return `linear-gradient(to top, ${stops.join(', ')})`
 })
 
 function formatLegendValue(value) {
   const number = Number(value)
   if (!Number.isFinite(number)) {
     return '--'
+  }
+  if (props.data?.metricLabel?.includes('存活')) {
+    return formatDuration(number)
   }
   if (number >= 100) {
     return Math.round(number).toLocaleString('zh-CN')
@@ -249,8 +276,7 @@ function buildBars() {
   gridHelper.position.y = 0
   scene.add(gridHelper)
 
-  const maxBarHeight = 0.18 + 4.4
-  const emissiveColor = new THREE.Color().setHSL(0.57, 0.72, 0.2)
+  const emissiveColor = new THREE.Color().setHSL(0.56, 0.75, 0.22)
   data.cells.forEach(cell => {
     const normalized = maxValue > 0 ? Math.max(0, cell.value / maxValue) : 0
     const height = 0.18 + normalized * 4.4
@@ -261,8 +287,9 @@ function buildBars() {
     const vertexColor = new THREE.Color()
     for (let index = 0; index < positions.count; index += 1) {
       const worldY = positions.getY(index) + height / 2
-      const ratio = THREE.MathUtils.clamp(worldY / maxBarHeight, 0, 1)
-      vertexColor.setHSL(0.57, 0.72, 0.68 - ratio * 0.46)
+      const ratio = THREE.MathUtils.clamp(worldY / MAX_BAR_HEIGHT, 0, 1)
+      const style = heatColorStyle(ratio)
+      vertexColor.setHSL(style.hue, style.saturation, style.lightness)
       colorArray[index * 3] = vertexColor.r
       colorArray[index * 3 + 1] = vertexColor.g
       colorArray[index * 3 + 2] = vertexColor.b

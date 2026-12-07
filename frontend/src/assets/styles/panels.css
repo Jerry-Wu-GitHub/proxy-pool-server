@@ -262,6 +262,10 @@
 }
 
 @container (max-width: 260px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .kpi-grid > .kpi-card:nth-child(n + 4),
   .kpi-grid > .kpi-skeleton:nth-child(n + 4) {
     display: none;

@@ -21,6 +21,17 @@ const PALETTE = [
 const LATENCY_BUCKET_MIDPOINTS = [50, 150, 250, 400, 650, 1000, 1600, 2500]
 const LATENCY_COLORS = LATENCY_BUCKET_MIDPOINTS.map(value => latencyColor(value))
 
+const ALIVE_COLORS = [
+  '#7fe7ff',
+  '#6fe8f2',
+  '#5fe9e2',
+  '#4df0cf',
+  '#4dffb8',
+  '#7dffb0',
+  '#a9ff9a',
+  '#d0ff8a',
+]
+
 const AXIS_TEXT = '#8ca3bd'
 const MUTED_TEXT = '#526a84'
 const GRID_LINE = 'rgba(120, 170, 220, 0.1)'
@@ -153,8 +164,7 @@ export function buildAnonymityOption(summary) {
   return makeDonutOption(items, '匿名分布')
 }
 
-export function buildLatencyOption(summary) {
-  const buckets = summary?.latencyBuckets || []
+function makeHistogramOption(buckets, colors) {
   const total = buckets.reduce((sum, item) => sum + item.count, 0)
 
   return {
@@ -202,7 +212,7 @@ export function buildLatencyOption(summary) {
           value: item.count,
           itemStyle: {
             borderRadius: 0,
-            color: LATENCY_COLORS[index % LATENCY_COLORS.length],
+            color: colors[index % colors.length],
             opacity: 0.82,
           },
         })),
@@ -216,6 +226,14 @@ export function buildLatencyOption(summary) {
       },
     ],
   }
+}
+
+export function buildLatencyOption(summary) {
+  return makeHistogramOption(summary?.latencyBuckets || [], LATENCY_COLORS)
+}
+
+export function buildAliveOption(summary) {
+  return makeHistogramOption(summary?.aliveBuckets || [], ALIVE_COLORS)
 }
 
 export function buildCountryOption(summary, topK = 8) {
@@ -323,6 +341,8 @@ export function buildChartOption(type, summary, topK = 8) {
       return buildAnonymityOption(summary)
     case 'latency':
       return buildLatencyOption(summary)
+    case 'alive':
+      return buildAliveOption(summary)
     case 'country':
       return buildCountryOption(summary, topK)
     default:
@@ -333,6 +353,7 @@ export function buildChartOption(type, summary, topK = 8) {
 export const CHART_TABS = [
   { value: 'protocol', label: '协议分布' },
   { value: 'latency', label: '响应时间' },
+  { value: 'alive', label: '存活时间' },
   { value: 'anonymity', label: '匿名级别' },
   { value: 'country', label: '国家分布' },
 ]

@@ -112,13 +112,13 @@
 
         <div class="axis-order-editors">
           <AxisOrderEditor
-            v-if="xDimension !== 'latency'"
+            v-if="xDimension !== 'latency' && xDimension !== 'alive'"
             :title="`X 轴 · ${dimensionLabel(xDimension)}`"
             :labels="heatmapData.xLabels"
             @reorder="reorderAxis(xDimension, $event)"
           />
           <AxisOrderEditor
-            v-if="zDimension !== 'latency'"
+            v-if="zDimension !== 'latency' && zDimension !== 'alive'"
             :title="`Z 轴 · ${dimensionLabel(zDimension)}`"
             :labels="heatmapData.zLabels"
             @reorder="reorderAxis(zDimension, $event)"

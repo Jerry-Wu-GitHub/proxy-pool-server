@@ -9,9 +9,10 @@ const STOPS = [
   { value: 0, color: [77, 255, 184] },
   { value: 100, color: [109, 255, 207] },
   { value: 300, color: [169, 245, 141] },
-  { value: 700, color: [255, 200, 87] },
-  { value: 1500, color: [255, 173, 102] },
-  { value: 3100, color: [255, 138, 92] },
+  { value: 700, color: [255, 214, 102] },
+  { value: 1500, color: [255, 183, 92] },
+  { value: 3100, color: [255, 150, 80] },
+  { value: 6299, color: [255, 120, 70] },
   { value: 6300, color: [255, 93, 115] },
 ]
 

@@ -28,10 +28,13 @@ export const LATENCY_PRESETS = [
 
 export const ALIVE_PRESETS = [
   { value: '', label: '全部存活', min: null, max: null },
-  { value: 'hour', label: '≤ 1 小时', min: null, max: 3600 },
-  { value: 'day', label: '1 – 24 小时', min: 3600, max: 86400 },
-  { value: 'week', label: '1 – 7 天', min: 86400, max: 604800 },
-  { value: 'month', label: '> 7 天', min: 604800, max: null },
+  { value: 'quarter', label: '0 – 15 分钟', min: null, max: 900 },
+  { value: 'hour', label: '15 分钟 – 1 小时', min: 900, max: 3600 },
+  { value: 'five-hours', label: '1 – 5 小时', min: 3600, max: 18000 },
+  { value: 'day', label: '5 小时 – 1 天', min: 18000, max: 86400 },
+  { value: 'six-days', label: '1 – 6 天', min: 86400, max: 518400 },
+  { value: 'month', label: '6 – 30 天', min: 518400, max: 2592000 },
+  { value: 'long', label: '> 30 天', min: 2592000, max: null },
 ]
 
 export function createFilters() {

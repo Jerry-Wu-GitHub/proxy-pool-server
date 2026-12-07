@@ -9,24 +9,22 @@ export const LATENCY_BOUNDARIES = [0, 100, 300, 700, 1500, 3100, 6300]
 
 export const ALIVE_BOUNDARIES = [
   0,
+  900,
   3600,
-  21600,
+  18000,
   86400,
-  259200,
-  604800,
-  1209600,
+  518400,
   2592000,
 ]
 
 const ALIVE_BUCKET_LABELS = [
-  '0–1h',
-  '1–6h',
-  '6–24h',
-  '1–3d',
-  '3–7d',
-  '7–14d',
-  '14–30d',
-  '30d+',
+  '0–15分钟',
+  '15分钟–1小时',
+  '1–5小时',
+  '5小时–1天',
+  '1–6天',
+  '6–30天',
+  '>30天',
 ]
 
 export function latencyBucketIndex(latency) {

@@ -29,7 +29,6 @@ const ALIVE_COLORS = [
   '#4dffb8',
   '#7dffb0',
   '#a9ff9a',
-  '#d0ff8a',
 ]
 
 const AXIS_TEXT = '#8ca3bd'

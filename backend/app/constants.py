@@ -41,10 +41,9 @@ PROXY_DATABASE_FILENAME: str = "proxy-pool.db"
 LATENCY_BUCKET_BOUNDARIES: tuple[float, ...] = (
     0,
     100,
-    200,
     300,
-    500,
-    800,
-    1200,
-    2000,
+    700,
+    1500,
+    3100,
+    6300,
 )

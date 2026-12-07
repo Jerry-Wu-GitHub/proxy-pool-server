@@ -382,7 +382,7 @@ def latency_bucket_labels() -> list[str]:
     boundaries = LATENCY_BUCKET_BOUNDARIES
     for index in range(len(boundaries) - 1):
         labels.append(f"{int(boundaries[index])}–{int(boundaries[index + 1])}ms")
-    labels.append(f"{int(boundaries[-1])}+ms")
+    labels.append(f">{int(boundaries[-1])}ms")
     return labels
 
 

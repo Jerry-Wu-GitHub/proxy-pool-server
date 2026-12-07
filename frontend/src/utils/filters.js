@@ -17,11 +17,13 @@ export const ANONYMITY_OPTIONS = [
 
 export const LATENCY_PRESETS = [
   { value: '', label: '全部延迟', min: null, max: null },
-  { value: 'low', label: '≤ 100 ms', min: null, max: 100 },
+  { value: 'low', label: '0 – 100 ms', min: null, max: 100 },
   { value: 'fast', label: '100 – 300 ms', min: 100, max: 300 },
-  { value: 'medium', label: '300 – 600 ms', min: 300, max: 600 },
-  { value: 'slow', label: '600 – 1000 ms', min: 600, max: 1000 },
-  { value: 'very-slow', label: '> 1000 ms', min: 1000, max: null },
+  { value: 'medium', label: '300 – 700 ms', min: 300, max: 700 },
+  { value: 'slow', label: '700 – 1500 ms', min: 700, max: 1500 },
+  { value: 'very-slow', label: '1500 – 3100 ms', min: 1500, max: 3100 },
+  { value: 'ultra-slow', label: '3100 – 6300 ms', min: 3100, max: 6300 },
+  { value: 'extreme', label: '> 6300 ms', min: 6300, max: null },
 ]
 
 export const ALIVE_PRESETS = [

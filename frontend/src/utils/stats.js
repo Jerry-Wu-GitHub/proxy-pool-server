@@ -5,7 +5,7 @@
  * 供左侧统计面板与展开图表面板共同使用。
  */
 
-export const LATENCY_BOUNDARIES = [0, 100, 200, 300, 500, 800, 1200, 2000]
+export const LATENCY_BOUNDARIES = [0, 100, 300, 700, 1500, 3100, 6300]
 
 export const ALIVE_BOUNDARIES = [
   0,
@@ -43,7 +43,7 @@ export function latencyBucketLabels() {
   for (let index = 0; index < LATENCY_BOUNDARIES.length - 1; index += 1) {
     labels.push(`${LATENCY_BOUNDARIES[index]}–${LATENCY_BOUNDARIES[index + 1]}ms`)
   }
-  labels.push(`${LATENCY_BOUNDARIES[LATENCY_BOUNDARIES.length - 1]}+ms`)
+  labels.push(`>${LATENCY_BOUNDARIES[LATENCY_BOUNDARIES.length - 1]}ms`)
   return labels
 }
 

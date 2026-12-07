@@ -10,7 +10,7 @@
     </div>
 
     <div ref="bodyElement" class="chat-body">
-      <div ref="messagesElement" class="chat-messages">
+      <div ref="messagesElement" class="chat-messages" @scroll="handleScroll">
         <ChatMessage
           v-for="message in messages"
           :key="message.id"
@@ -112,11 +112,15 @@ const isTyping = ref(false)
 const statusText = ref('')
 const composeHeight = ref(null)
 
+const BOTTOM_THRESHOLD = 24
+
 let typingTimer = null
 let activeMessage = null
 let abortController = null
 let scrollScheduled = false
 let composeStart = 0
+let following = true
+let programmaticScrollTop = null
 
 const filterHint = computed(() => {
   const count = countActiveFilters(props.filters)
@@ -150,11 +154,65 @@ function createWelcomeMessage() {
   }
 }
 
-function scrollToBottom() {
-  if (!messagesElement.value) {
+function isAtBottom(element) {
+  return (
+    element.scrollHeight - element.scrollTop - element.clientHeight <=
+    BOTTOM_THRESHOLD
+  )
+}
+
+function handleScroll() {
+  const element = messagesElement.value
+  if (!element) {
     return
   }
-  messagesElement.value.scrollTop = messagesElement.value.scrollHeight
+  if (programmaticScrollTop !== null) {
+    const matched = Math.abs(element.scrollTop - programmaticScrollTop) <= 1
+    programmaticScrollTop = null
+    if (matched) {
+      return
+    }
+  }
+  following = isAtBottom(element)
+}
+
+function setScrollTop(element, value) {
+  const max = element.scrollHeight - element.clientHeight
+  const next = clamp(value, 0, max)
+  if (Math.abs(next - element.scrollTop) < 1) {
+    return
+  }
+  programmaticScrollTop = next
+  const previousBehavior = element.style.scrollBehavior
+  element.style.scrollBehavior = 'auto'
+  element.scrollTop = next
+  element.style.scrollBehavior = previousBehavior
+}
+
+function scrollToLatest() {
+  const element = messagesElement.value
+  if (!element) {
+    return
+  }
+
+  const max = element.scrollHeight - element.clientHeight
+  let target = max
+
+  const newest = element.lastElementChild
+  if (newest) {
+    const style = getComputedStyle(element)
+    const paddingTop = parseFloat(style.paddingTop) || 0
+    const messageTop =
+      element.scrollTop +
+      newest.getBoundingClientRect().top -
+      element.getBoundingClientRect().top -
+      paddingTop
+    target = Math.min(max, Math.max(0, messageTop))
+  }
+
+  if (target > element.scrollTop + 1) {
+    setScrollTop(element, target)
+  }
 }
 
 function scheduleScroll() {
@@ -164,7 +222,10 @@ function scheduleScroll() {
   scrollScheduled = true
   requestAnimationFrame(() => {
     scrollScheduled = false
-    scrollToBottom()
+    if (!following) {
+      return
+    }
+    scrollToLatest()
   })
 }
 
@@ -355,6 +416,8 @@ function clearChat() {
   sending.value = false
   statusText.value = ''
   input.value = ''
+  following = true
+  programmaticScrollTop = null
   nextTick(resizeInput)
 }
 

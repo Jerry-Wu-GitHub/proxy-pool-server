@@ -18,7 +18,7 @@ const PALETTE = [
   '#b6ff7a',
 ]
 
-const LATENCY_BUCKET_MIDPOINTS = [50, 150, 250, 400, 650, 1000, 1600, 2500]
+const LATENCY_BUCKET_MIDPOINTS = [50, 200, 500, 1100, 2300, 4700, 8000]
 const LATENCY_COLORS = LATENCY_BUCKET_MIDPOINTS.map(value => latencyColor(value))
 
 const ALIVE_COLORS = [

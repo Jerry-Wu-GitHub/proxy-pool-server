@@ -16,8 +16,8 @@
           <div class="legend-scale">
             <div class="legend-gradient" :style="{ background: gradientCss }"></div>
             <div class="legend-ticks">
-              <span>≥ 2s</span>
-              <span>1s</span>
+              <span>&gt; 6300ms</span>
+              <span>3150ms</span>
               <span>0</span>
             </div>
           </div>
